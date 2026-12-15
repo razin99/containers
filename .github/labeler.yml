@@ -1,0 +1,15 @@
+actions:
+  - changed-files:
+      - any-glob-to-any-file: '.github/workflows/**'
+
+coredns:
+  - changed-files:
+      - any-glob-to-any-file: 'coredns/**'
+
+superset:
+  - changed-files:
+      - any-glob-to-any-file: 'superset/**'
+
+utils:
+  - changed-files:
+      - any-glob-to-any-file: 'utils/**'

@@ -1,0 +1,37 @@
+name: Pull Request Labeler
+
+on:
+  pull_request_target:
+  schedule:
+    - cron: "30 15 * * *" # 01:30 AM AEST (UTC+10)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  labeler:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch open PR numbers
+        id: get-prs
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PR_NUMBERS=$(gh pr list --repo "${{ github.repository }}" --state open --limit 1000 --json number --jq '.[].number')
+          if [ -n "$PR_NUMBERS" ]; then
+            {
+              echo "pr_numbers<<EOF"
+              echo "$PR_NUMBERS"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Label PRs
+        if: github.event_name == 'pull_request_target' || steps.get-prs.outputs.pr_numbers != ''
+        uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+        with:
+          pr-number: ${{ steps.get-prs.outputs.pr_numbers }}
+          sync-labels: true
