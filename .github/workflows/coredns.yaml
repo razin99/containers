@@ -11,24 +11,29 @@ on:
       - coredns/**
   workflow_dispatch:
 
-permissions:
-  id-token: write
-  contents: write
-  attestations: write
-  packages: write
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
 
 jobs:
   test:
     runs-on: &runs-on ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
     defaults: &defaults
       run:
         working-directory: coredns
     steps:
       - &checkout
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
         id: checkout
       - &setup-go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: coredns/go.mod
           cache-dependency-path: coredns/go.sum
@@ -45,6 +50,12 @@ jobs:
           fi
   docker-release:
     runs-on: *runs-on
+    timeout-minutes: 30
+    permissions:
+      id-token: write
+      contents: write
+      attestations: write
+      packages: write
     defaults: *defaults
     needs:
       - test
@@ -62,27 +73,27 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - name: Docker build and push
         id: publish
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           push: true
           tags: &image ghcr.io/${{ github.repository_owner }}/coredns:${{ steps.coredns_version.outputs.value }}
           context: ./coredns
       - name: Generate artifact attestation
-        uses: actions/attest-build-provenance@v3
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
         with:
           subject-name: ghcr.io/${{ github.repository_owner }}/coredns
           subject-digest: ${{ steps.publish.outputs.digest }}
           push-to-registry: true
       - name: Generate SBOM
-        uses: anchore/sbom-action@v0.20.9
+        uses: anchore/sbom-action@8e94d75ddd33f69f691467e42275782e4bfefe84 # v0.20.9
         with:
           image: *image
           output-file: &sbom coredns.spdx.json
           format: cyclonedx-json
-      - uses: actions/attest-sbom@v2
+      - uses: actions/attest-sbom@bd218ad0dbcb3e146bd073d1d9c6d78e08aa8a0b # v2
         with:
           subject-name: ghcr.io/${{ github.repository_owner }}/coredns
           subject-digest: ${{ steps.publish.outputs.digest }}

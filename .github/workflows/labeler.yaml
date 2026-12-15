@@ -1,18 +1,24 @@
 name: Pull Request Labeler
 
 on:
-  pull_request_target:
+  pull_request:
   schedule:
     - cron: "30 15 * * *" # 01:30 AM AEST (UTC+10)
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pull-requests: write
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
 
 jobs:
   labeler:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - name: Fetch open PR numbers
         id: get-prs
@@ -30,7 +36,7 @@ jobs:
           fi
 
       - name: Label PRs
-        if: github.event_name == 'pull_request_target' || steps.get-prs.outputs.pr_numbers != ''
+        if: github.event_name == 'pull_request' || steps.get-prs.outputs.pr_numbers != ''
         uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
         with:
           pr-number: ${{ steps.get-prs.outputs.pr_numbers }}

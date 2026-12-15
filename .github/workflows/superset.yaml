@@ -11,11 +11,11 @@ on:
       - superset/**
   workflow_dispatch:
 
-permissions:
-  id-token: write
-  contents: write
-  attestations: write
-  packages: write
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
 
 env:
   # renovate: datasource=docker depName=apachesuperset.docker.scarf.sh/apache/superset
@@ -24,6 +24,12 @@ env:
 jobs:
   docker-release:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      id-token: write
+      contents: write
+      attestations: write
+      packages: write
     defaults:
       run:
         working-directory: superset
